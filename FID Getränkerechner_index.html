@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+<!-- iOS Standalone -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="theme-color" content="#365070">
+<title>FID-Getränkerechner</title>
+
+<style>
+:root {
+    --bg:#365070;--card:#3d5a80;--accent:#f77f00;--selected:#ffd166;
+    --pfand-neg:#8d1c1c;--total-color:#ff6f00;--text:#fff;--reset:#ffd166;
+}
+
+body {
+    margin:0;padding:4px;background:var(--bg);color:var(--text);
+    font-family:Arial,sans-serif;font-weight:700;height:100vh;
+    display:flex;flex-direction:column;user-select:none;
+}
+
+h1{text-align:center;font-size:1.55em;margin:2px 0 4px;font-weight:800}
+
+.top-cards{display:flex;gap:6px;margin-bottom:4px}
+.top-card{background:var(--card);padding:8px 6px;border-radius:8px;flex:1;text-align:center}
+.top-card.total{background:var(--total-color);color:#000;font-weight:800}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;flex:1}
+
+button{background:var(--card);border:2px solid var(--accent);border-radius:10px;
+color:#fff;font-weight:800;padding:10px 6px;cursor:pointer}
+button.selected{border-color:var(--selected);box-shadow:0 0 6px var(--selected)}
+button.pfand-neg{background:var(--pfand-neg)}
+button.reset{background:var(--reset);color:#000}
+
+.drink-top{display:grid;grid-template-columns:1.7fr 1fr .8fr}
+footer{text-align:center;font-size:.7em;color:#ddd}
+
+/* ===== Chrome Hinweis ===== */
+#chromeHint {
+    position:fixed;inset:0;background:rgba(0,0,0,.85);
+    display:none;align-items:center;justify-content:center;z-index:9999;
+}
+#chromeHint div {
+    background:#fff;color:#000;padding:20px;border-radius:12px;
+    max-width:300px;text-align:center;font-weight:700;
+}
+#chromeHint button {
+    margin-top:10px;background:#365070;color:#fff;border:none;
+    padding:8px 12px;border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>FID-Getränkerechner</h1>
+
+<div class="top-cards">
+  <div class="top-card">Getränkepreis<br><span id="drinkSum">0,00 €</span></div>
+  <div class="top-card">Pfand<br><span id="pfand">0 - 0</span></div>
+  <div class="top-card total">Gesamt<br><span id="total">0,00 €</span></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<footer>© Christoph Eichlberger<br>FF Untertressleinsbach</footer>
+
+<!-- Chrome Hinweis -->
+<div id="chromeHint">
+  <div>
+    <h3>Chrome-Hinweis</h3>
+    Damit die App **ohne Adresszeile** läuft:<br><br>
+    Menü ⋮ → <b>„App installieren“</b><br><br>
+    „Zum Startbildschirm“ reicht nicht.
+    <br><br>
+    <button onclick="this.parentElement.parentElement.style.display='none'">
+      Verstanden
+    </button>
+  </div>
+</div>
+
+<script>
+/* ===== Getränkelogik (unverändert) ===== */
+let totalDrinks=0,pfandClicks=0;const pfandPreis=1,counts={}
+const drinks={
+ "Bacardi Cola":4,"Märzen":4,"Cola Rum":3.5,"Flügerl":4,
+ "Flying Hirsch":4.5,"Jacky Bull":4.5,"Jacky Cola":4,
+ "Skiwasser":3.5,"Vodka Bull":4.5,"Vodka Orange":4,
+ "Jägermeister":3,"Cola / Orange":2.5,"Mineral":2,"Red Bull":3.5
+}
+const g=document.getElementById("grid")
+
+for(const[n,p]of Object.entries(drinks)){
+ counts[n]=0
+ const b=document.createElement("button")
+ b.innerHTML=`<div class="drink-top"><span>${n}</span><span>${p.toFixed(2)} €</span><span id="c-${n}"></span></div>`
+ b.onclick=()=>{counts[n]++;totalDrinks+=p;document.getElementById("c-"+n).innerText="x"+counts[n];b.classList.add("selected");update()}
+ g.appendChild(b)
+}
+
+const pf=document.createElement("button")
+pf.className="pfand-neg"
+pf.innerHTML=`<div class="drink-top"><span>-Pfand</span><span>1,00 €</span><span id="c-pf"></span></div>`
+pf.onclick=()=>{pfandClicks++;document.getElementById("c-pf").innerText="x"+pfandClicks;pf.classList.add("selected");update()}
+g.appendChild(pf)
+
+const r=document.createElement("button")
+r.className="reset";r.innerText="Maske leeren"
+r.onclick=()=>{totalDrinks=pfandClicks=0;for(const k in counts){counts[k]=0;document.getElementById("c-"+k).innerText=""}
+document.getElementById("c-pf").innerText="";document.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));update()}
+g.appendChild(r)
+
+function update(){
+ const dc=Object.values(counts).reduce((a,b)=>a+b,0)
+ drinkSum.innerText=totalDrinks.toFixed(2).replace(".",",")+" €"
+ pfand.innerText=`${dc} - ${pfandClicks}`
+ total.innerText=(totalDrinks+(dc-pfandClicks)*pfandPreis).toFixed(2).replace(".",",")+" €"
+}
+
+/* ===== Chrome-Erkennung ===== */
+const isAndroid=/Android/i.test(navigator.userAgent)
+const isChrome=/Chrome/i.test(navigator.userAgent)
+const standalone=window.matchMedia('(display-mode: standalone)').matches
+
+if(isAndroid && isChrome && !standalone){
+ document.getElementById("chromeHint").style.display="flex"
+}
+</script>
+
+</body>
+</html>
